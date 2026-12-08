@@ -89,15 +89,22 @@ Object oZoomEntrenador is a cWebView
         End_Object 
 
         // NUEVO BOTON DESPEDIR
-        Object oDespedirBtn is a cWebButton
-            Set psCaption to "Despedir"
-            Set piColumnSpan to 4
-            Set piColumnIndex to 0
+     Object oDespedirBtn is a cWebButton
+    Set psCaption to "Despedir"
+    Set piColumnSpan to 4
+    Set piColumnIndex to 0
 
-            Procedure OnClick
+    Procedure OnClick
+        Boolean bHasRecord
 
-            End_Procedure
-        End_Object
+        Get HasRecord of oentrenador_DD to bHasRecord
+
+        If (bHasRecord) Begin
+            Send Request_ClearBindingTable of oequipoID
+            Send Request_Save
+        End
+    End_Procedure
+End_Object
 
     End_Object 
 
