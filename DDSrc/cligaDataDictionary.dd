@@ -20,6 +20,7 @@ Class cligaDataDictionary is a DataDictionary
 
         Set Field_Option Field liga.Nombre DD_DISPLAYONLY to True
         Set Field_Option Field liga.Nombre DD_REQUIRED to True
+        Set Field_Option Field liga.Nombre DD_COMMIT to True
 
     End_Procedure
 

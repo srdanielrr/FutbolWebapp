@@ -23,6 +23,10 @@ Class cequipoDataDictionary is a DataDictionary
 
         Set Key_Field_State Field equipo.ID to True
 
+        Set Field_Option Field equipo.Nombre DD_DISPLAYONLY to True
+        Set Field_Option Field equipo.Nombre DD_REQUIRED to True
+        Set Field_Option Field equipo.Nombre DD_COMMIT to True
+
     End_Procedure
 
 End_Class
