@@ -105,7 +105,8 @@ Object oZoomEntrenador is a cWebView
         End
         */
         
-        Send Request_ClearBindingTable of oequipoID
+         Send Request_ClearBindingTable of oequipoID
+        Send Request_Save
         
     End_Procedure
 End_Object
