@@ -95,7 +95,7 @@ Object oZoomEntrenador is a cWebView
     Set piColumnIndex to 0
 
     Procedure OnClick
-        Boolean bHasRecord
+      /*  Boolean bHasRecord
 
         Get HasRecord of oentrenador_DD to bHasRecord
 
@@ -103,6 +103,10 @@ Object oZoomEntrenador is a cWebView
             Send Request_ClearBindingTable of oequipoID
             Send Request_Save
         End
+        */
+        
+        Send Request_ClearBindingTable of oequipoID
+        
     End_Procedure
 End_Object
 
