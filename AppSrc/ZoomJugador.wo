@@ -34,7 +34,8 @@ Object oZoomJugador is a cWebView
     End_Object 
 
     Set Main_DD To ojugador_DD
-    Set Server  To ojugador_DD
+    Set Server  to ojugador_DD
+    
 
 
     Object oWebMainPanel is a cWebPanel

@@ -1,6 +1,7 @@
 ﻿Use cWebView.pkg
 Use cWebList.pkg
 Use cWebColumn.pkg
+Use cWebButton.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
@@ -15,6 +16,9 @@ Object oSelectJugadorPosicion is a cWebView
     Set piColumnCount to 12
     Set pbShowCaption to False
     Set piMaxWidth to 1024
+    Set pbServerOnShow to True
+
+    // DataDictionary
 
     Object oliga_DD is a cligaDataDictionary
     End_Object
@@ -38,6 +42,57 @@ Object oSelectJugadorPosicion is a cWebView
     Set Main_DD to ojugadorposicion_DD
     Set Server to ojugadorposicion_DD
 
+    // DataDictionary independiente
+
+    Object oTodasPosiciones_DD is a cposicionDataDictionary
+    End_Object
+
+    Send AddDDOStructure oTodasPosiciones_DD
+
+    // Lista de todas las posiciones
+
+    Object oTodasPosicionesList is a cWebList
+        Set Server to oTodasPosiciones_DD
+        Set piColumnSpan to 12
+        Set pbFillHeight to False
+        Set piHeight to 250
+        Set pbShowHeader to True
+
+        Object oNombrePosicion is a cWebColumn
+            Entry_Item posicion.Nombre
+            Set psCaption to "Todas las posiciones"
+            Set piWidth to 500
+        End_Object
+    End_Object
+
+    // Boton para añadir posiciones
+
+    Object oAnadirPosicionBtn is a cWebButton
+        Set piColumnSpan to 12
+        Set psCaption to "Añadir posición"
+
+        Procedure OnClick
+            Integer iJugadorID iPosicionID
+            Boolean bJugador bPosicion
+
+            Get HasRecord of ojugador_DD to bJugador
+            Get HasRecord of oTodasPosiciones_DD to bPosicion
+
+            If (not(bJugador) or not(bPosicion)) Begin
+                Send ShowInfoBox "Selecciona un jugador y una posicion"
+                Procedure_Return
+            End
+
+            Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugadorID
+
+            Get Field_Current_Value of oTodasPosiciones_DD Field posicion.ID to iPosicionID
+
+            Send ShowInfoBox ("Jugador: " + String(iJugadorID) + " Posicion: " + String(iPosicionID))
+        End_Procedure
+    End_Object
+
+    // Lista de posiciones asignadas al jugador
+
     Object oList is a cWebList
         Set piColumnSpan to 12
         Set pbServerOnRowClick to False
@@ -51,5 +106,14 @@ Object oSelectJugadorPosicion is a cWebView
             Set piWidth to 500
         End_Object
     End_Object
+
+    // Cargar las listas al abrir la vista
+
+    Procedure OnShow
+        Forward Send OnShow
+
+        Send RefreshListFromDD of oTodasPosicionesList
+        Send RefreshListFromDD of oList
+    End_Procedure
 
 End_Object

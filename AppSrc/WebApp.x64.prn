@@ -1,5 +1,5 @@
 Compiling Program: C:\DataFlex Projects\FutbolWebapp\AppSrc\WebApp.src
-Memory Available: 26064125952
+Memory Available: 25610846208
 1>Use AllWebAppClasses.pkg
 Using pre-compiled package ALLWEBAPPCLASSES.PKG
 Including file: AllWebAppClasses.x64.pkd    (C:\Program Files\DataFlex 25.0\Pkg\AllWebAppClasses.x64.pkd)
@@ -2354,7 +2354,8 @@ Including file: jugadorposicion.fd    (C:\DataFlex Projects\FutbolWebapp\DDSrc\j
 38101>>>>>>>    End_Object 
 38102>>>>>>>
 38102>>>>>>>    Set Main_DD To ojugador_DD
-38103>>>>>>>    Set Server  To ojugador_DD
+38103>>>>>>>    Set Server  to ojugador_DD
+38104>>>>>>>    
 38104>>>>>>>
 38104>>>>>>>
 38104>>>>>>>    Object oWebMainPanel is a cWebPanel
@@ -3575,6 +3576,7 @@ Including file: SelectJugadorPosicion.wo    (C:\DataFlex Projects\FutbolWebapp\A
 39170>>>Use cWebView.pkg
 39170>>>Use cWebList.pkg
 39170>>>Use cWebColumn.pkg
+39170>>>Use cWebButton.pkg
 39170>>>
 39170>>>Use cligaDataDictionary.dd
 39170>>>Use cequipoDataDictionary.dd
@@ -3613,59 +3615,123 @@ Including file: cjugadorposicionDataDictionary.dd    (C:\DataFlex Projects\Futbo
 39195>>>    Set piColumnCount to 12
 39196>>>    Set pbShowCaption to False
 39197>>>    Set piMaxWidth to 1024
-39198>>>
-39198>>>    Object oliga_DD is a cligaDataDictionary
-39200>>>    End_Object
-39201>>>
-39201>>>    Object oequipo_DD is a cequipoDataDictionary
-39203>>>        Set DDO_Server to oliga_DD
-39204>>>    End_Object
-39205>>>
-39205>>>    Object ojugador_DD is a cjugadorDataDictionary
-39207>>>        Set DDO_Server to oequipo_DD
-39208>>>    End_Object
-39209>>>
-39209>>>    Object oposicion_DD is a cposicionDataDictionary
-39211>>>    End_Object
-39212>>>
-39212>>>    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
-39214>>>        Set DDO_Server to ojugador_DD
-39215>>>        Set DDO_Server to oposicion_DD
-39216>>>    End_Object
-39217>>>
-39217>>>    Set Main_DD to ojugadorposicion_DD
-39218>>>    Set Server to ojugadorposicion_DD
-39219>>>
-39219>>>    Object oList is a cWebList
-39221>>>        Set piColumnSpan to 12
-39222>>>        Set pbServerOnRowClick to False
-39223>>>        Set pbFillHeight to False
-39224>>>        Set piHeight to 250
-39225>>>        Set pbShowHeader to True
-39226>>>
-39226>>>        Object oposicionNombre is a cWebColumn
-39228>>>            Entry_Item posicion.Nombre
-39229>>>            Set psCaption to "Posiciones del jugador"
-39230>>>            Set piWidth to 500
-39231>>>        End_Object
-39232>>>    End_Object
-39233>>>
-39233>>>End_Object
-39234>    Set phoDefaultView to oDashboard
-39235>
-39235>End_Object
-39236>
-39236>Send StartWebApp of oWebApp
-39237>
+39198>>>    Set pbServerOnShow to True
+39199>>>
+39199>>>    // DataDictionary
+39199>>>
+39199>>>    Object oliga_DD is a cligaDataDictionary
+39201>>>    End_Object
+39202>>>
+39202>>>    Object oequipo_DD is a cequipoDataDictionary
+39204>>>        Set DDO_Server to oliga_DD
+39205>>>    End_Object
+39206>>>
+39206>>>    Object ojugador_DD is a cjugadorDataDictionary
+39208>>>        Set DDO_Server to oequipo_DD
+39209>>>    End_Object
+39210>>>
+39210>>>    Object oposicion_DD is a cposicionDataDictionary
+39212>>>    End_Object
+39213>>>
+39213>>>    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+39215>>>        Set DDO_Server to ojugador_DD
+39216>>>        Set DDO_Server to oposicion_DD
+39217>>>    End_Object
+39218>>>
+39218>>>    Set Main_DD to ojugadorposicion_DD
+39219>>>    Set Server to ojugadorposicion_DD
+39220>>>
+39220>>>    // DataDictionary independiente
+39220>>>
+39220>>>    Object oTodasPosiciones_DD is a cposicionDataDictionary
+39222>>>    End_Object
+39223>>>
+39223>>>    Send AddDDOStructure oTodasPosiciones_DD
+39224>>>
+39224>>>    // Lista de todas las posiciones
+39224>>>
+39224>>>    Object oTodasPosicionesList is a cWebList
+39226>>>        Set Server to oTodasPosiciones_DD
+39227>>>        Set piColumnSpan to 12
+39228>>>        Set pbFillHeight to False
+39229>>>        Set piHeight to 250
+39230>>>        Set pbShowHeader to True
+39231>>>
+39231>>>        Object oNombrePosicion is a cWebColumn
+39233>>>            Entry_Item posicion.Nombre
+39234>>>            Set psCaption to "Todas las posiciones"
+39235>>>            Set piWidth to 500
+39236>>>        End_Object
+39237>>>    End_Object
+39238>>>
+39238>>>    // Boton para añadir posiciones
+39238>>>
+39238>>>    Object oAnadirPosicionBtn is a cWebButton
+39240>>>        Set piColumnSpan to 12
+39241>>>        Set psCaption to "Añadir posición"
+39242>>>
+39242>>>        Procedure OnClick
+39245>>>            Integer iJugadorID iPosicionID
+39245>>>            Boolean bJugador bPosicion
+39245>>>
+39245>>>            Get HasRecord of ojugador_DD to bJugador
+39246>>>            Get HasRecord of oTodasPosiciones_DD to bPosicion
+39247>>>
+39247>>>            If (not(bJugador) or not(bPosicion)) Begin
+39249>>>                Send ShowInfoBox "Selecciona un jugador y una posicion"
+39250>>>                Procedure_Return
+39251>>>            End
+39251>>>>
+39251>>>
+39251>>>            Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugadorID
+39252>>>
+39252>>>            Get Field_Current_Value of oTodasPosiciones_DD Field posicion.ID to iPosicionID
+39253>>>
+39253>>>            Send ShowInfoBox ("Jugador: " + String(iJugadorID) + " Posicion: " + String(iPosicionID))
+39254>>>        End_Procedure
+39255>>>    End_Object
+39256>>>
+39256>>>    // Lista de posiciones asignadas al jugador
+39256>>>
+39256>>>    Object oList is a cWebList
+39258>>>        Set piColumnSpan to 12
+39259>>>        Set pbServerOnRowClick to False
+39260>>>        Set pbFillHeight to False
+39261>>>        Set piHeight to 250
+39262>>>        Set pbShowHeader to True
+39263>>>
+39263>>>        Object oposicionNombre is a cWebColumn
+39265>>>            Entry_Item posicion.Nombre
+39266>>>            Set psCaption to "Posiciones del jugador"
+39267>>>            Set piWidth to 500
+39268>>>        End_Object
+39269>>>    End_Object
+39270>>>
+39270>>>    // Cargar las listas al abrir la vista
+39270>>>
+39270>>>    Procedure OnShow
+39273>>>        Forward Send OnShow
+39275>>>
+39275>>>        Send RefreshListFromDD of oTodasPosicionesList
+39276>>>        Send RefreshListFromDD of oList
+39277>>>    End_Procedure
+39278>>>
+39278>>>End_Object
+39279>    Set phoDefaultView to oDashboard
+39280>
+39280>End_Object
+39281>
+39281>Send StartWebApp of oWebApp
+39282>
 Summary
-Memory Available: 26053074944
+Memory Available: 25604616192
 Total Warnings : 0
 Total Errors   : 0
-Total Symbols  : 25625
+Total Symbols  : 25635
 Total Resources: 0
-Total Commands : 39236
+Total Commands : 39281
 Total Windows  : 0
 Total Pages    : 0
-Static Data    : 484829
-Message area   : 264331
-Total Blocks   : 17368
+Static Data    : 485445
+Message area   : 264806
+Total Blocks   : 17385
