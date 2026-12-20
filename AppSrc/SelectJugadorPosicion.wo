@@ -161,24 +161,35 @@ Object oSelectJugadorPosicion is a cWebView
 
     // BOTON BORRAR POSICION
 
-    Object oBorrarPosicionBtn is a cWebButton
-        Set piColumnSpan to 12
-        Set psCaption to "Borrar posición"
+  Object oBorrarPosicionBtn is a cWebButton
+    Set piColumnSpan to 12
+    Set psCaption to "Borrar posición"
 
-        Procedure OnClick
-            Boolean bExiste
+    Procedure OnClick
+        String sRowID
+        RowID riRegistro
 
-            Get HasRecord of ojugadorposicion_DD to bExiste
+        WebGet psCurrentRowID of oList to sRowID
 
-            If (bExiste) Begin
-                Send Request_Delete of oList
+        If (sRowID = "") Begin
+            Send ShowInfoBox "Selecciona una posicion para borrar"
+            Procedure_Return
+        End
+
+        Move (DeserializeRowId(sRowID)) to riRegistro
+
+        Send FindByRowId of ojugadorposicion_DD jugadorposicion.File_Number riRegistro
+
+        If (Found) Begin
+            Send Request_Delete of ojugadorposicion_DD
+
+            If (not(Err)) Begin
+                Send RefreshListFromDD of oList
+                Send ShowInfoBox "Posicion eliminada correctamente"
             End
-            Else Begin
-                Send ShowInfoBox "Selecciona una posicion para borrar"
-            End
-        End_Procedure
-    End_Object
-
+        End
+    End_Procedure
+End_Object
     // CARGAR LAS LISTAS
 
     Procedure OnShow

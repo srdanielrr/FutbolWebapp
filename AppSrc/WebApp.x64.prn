@@ -1,5 +1,5 @@
 Compiling Program: C:\DataFlex Projects\FutbolWebapp\AppSrc\WebApp.src
-Memory Available: 25600495616
+Memory Available: 25275179008
 1>Use AllWebAppClasses.pkg
 Using pre-compiled package ALLWEBAPPCLASSES.PKG
 Including file: AllWebAppClasses.x64.pkd    (C:\Program Files\DataFlex 25.0\Pkg\AllWebAppClasses.x64.pkd)
@@ -3795,51 +3795,63 @@ Including file: SelectJugadorPosicion.wo    (C:\DataFlex Projects\FutbolWebapp\A
 39335>>>
 39335>>>    // BOTON BORRAR POSICION
 39335>>>
-39335>>>    Object oBorrarPosicionBtn is a cWebButton
-39337>>>        Set piColumnSpan to 12
-39338>>>        Set psCaption to "Borrar posición"
+39335>>>  Object oBorrarPosicionBtn is a cWebButton
+39337>>>    Set piColumnSpan to 12
+39338>>>    Set psCaption to "Borrar posición"
 39339>>>
-39339>>>        Procedure OnClick
-39342>>>            Boolean bExiste
+39339>>>    Procedure OnClick
+39342>>>        String sRowID
+39342>>>        RowID riRegistro
 39342>>>
-39342>>>            Get HasRecord of ojugadorposicion_DD to bExiste
+39342>>>        WebGet psCurrentRowID of oList to sRowID
 39343>>>
-39343>>>            If (bExiste) Begin
-39345>>>                Send Request_Delete of oList
-39346>>>            End
-39346>>>>
-39346>>>            Else Begin
-39347>>>                Send ShowInfoBox "Selecciona una posicion para borrar"
-39348>>>            End
-39348>>>>
-39348>>>        End_Procedure
-39349>>>    End_Object
-39350>>>
-39350>>>    // CARGAR LAS LISTAS
-39350>>>
-39350>>>    Procedure OnShow
-39353>>>        Forward Send OnShow
-39355>>>
-39355>>>        Send RefreshListFromDD of oTodasPosicionesList
-39356>>>        Send RefreshListFromDD of oList
-39357>>>    End_Procedure
+39343>>>        If (sRowID = "") Begin
+39345>>>            Send ShowInfoBox "Selecciona una posicion para borrar"
+39346>>>            Procedure_Return
+39347>>>        End
+39347>>>>
+39347>>>
+39347>>>        Move (DeserializeRowId(sRowID)) to riRegistro
+39348>>>
+39348>>>        Send FindByRowId of ojugadorposicion_DD jugadorposicion.File_Number riRegistro
+39349>>>
+39349>>>        If (Found) Begin
+39351>>>            Send Request_Delete of ojugadorposicion_DD
+39352>>>
+39352>>>            If (not(Err)) Begin
+39354>>>                Send RefreshListFromDD of oList
+39355>>>                Send ShowInfoBox "Posicion eliminada correctamente"
+39356>>>            End
+39356>>>>
+39356>>>        End
+39356>>>>
+39356>>>    End_Procedure
+39357>>>End_Object
+39358>>>    // CARGAR LAS LISTAS
 39358>>>
-39358>>>End_Object
-39359>    Set phoDefaultView to oDashboard
-39360>
-39360>End_Object
-39361>
-39361>Send StartWebApp of oWebApp
-39362>
+39358>>>    Procedure OnShow
+39361>>>        Forward Send OnShow
+39363>>>
+39363>>>        Send RefreshListFromDD of oTodasPosicionesList
+39364>>>        Send RefreshListFromDD of oList
+39365>>>    End_Procedure
+39366>>>
+39366>>>End_Object
+39367>    Set phoDefaultView to oDashboard
+39368>
+39368>End_Object
+39369>
+39369>Send StartWebApp of oWebApp
+39370>
 Summary
-Memory Available: 25585594368
+Memory Available: 25297657856
 Total Warnings : 0
 Total Errors   : 0
-Total Symbols  : 25651
+Total Symbols  : 25653
 Total Resources: 0
-Total Commands : 39361
+Total Commands : 39369
 Total Windows  : 0
 Total Pages    : 0
-Static Data    : 486449
-Message area   : 265501
-Total Blocks   : 17412
+Static Data    : 486675
+Message area   : 265558
+Total Blocks   : 17416
