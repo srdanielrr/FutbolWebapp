@@ -89,18 +89,17 @@ Object oZoomJugador is a cWebView
             End_Procedure
         End_Object
 
-        Object oVerPosicionesBtn is a cWebButton
-            Set piColumnSpan to 4
-            Set piColumnIndex to 0
-            Set psCaption to "Ver posiciones"
+        Object oEditarPosicionesBtn is a cWebButton
+    Set piColumnSpan to 4
+    Set piColumnIndex to 0
+    Set psCaption to "Editar posiciones"
 
-            WebRegisterPath ntNavigateForward oSelectposicion
+    WebRegisterPath ntNavigateForward oSelectJugadorPosicion
 
-            Procedure OnClick
-                Send NavigatePath
-            End_Procedure
-        End_Object
-
+    Procedure OnClick
+        Send NavigatePath
+    End_Procedure
+End_Object
     End_Object
     Object oActionGroup is a cWebMenuGroup
 
