@@ -8,6 +8,11 @@ Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebForm.pkg
 Use cWebButton.pkg
+Use cWebList.pkg
+Use cWebColumn.pkg
+Use cposicionDataDictionary.dd
+Use cjugadorposicionDataDictionary.dd
+
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
@@ -21,6 +26,7 @@ Object oZoomJugador is a cWebView
     Set pbShowCaption to False
     Set Verify_Save_Msg to 0
     Set piMaxWidth to 1024
+    Set pbServerOnShow to True
 
     Object oliga_DD is a cligaDataDictionary
     End_Object 
@@ -32,7 +38,14 @@ Object oZoomJugador is a cWebView
     Object ojugador_DD is a cjugadorDataDictionary
         Set DDO_Server To oequipo_DD
     End_Object 
+Object oposicion_DD is a cposicionDataDictionary
+End_Object
 
+Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+    Set DDO_Server to ojugador_DD
+    Set DDO_Server to oposicion_DD
+    Set Constrain_File to jugador.File_Number
+End_Object
     Set Main_DD To ojugador_DD
     Set Server  to ojugador_DD
     
@@ -113,6 +126,21 @@ End_Object
             End_Procedure
 
         End_Object 
+        Object oPosicionesJugadorList is a cWebList
+    Set Server to ojugadorposicion_DD
+    Set piColumnSpan to 0
+    Set piColumnIndex to 0
+    Set pbShowHeader to True
+    Set pbFillHeight to False
+    Set piHeight to 200
+
+    Object oNombrePosicion is a cWebColumn
+        Entry_Item posicion.Nombre
+        Set psCaption to "Posiciones del jugador"
+        Set piWidth to 500
+    End_Object
+
+End_Object
 
         Object oEditBtn is a cWebMenuItem
             Set psCSSClass to "WebEditMenuItem"
@@ -202,5 +230,8 @@ End_Object
         Send SetActionButtons
 
     End_Procedure
-
+Procedure OnShow
+    Forward Send OnShow
+    Send RefreshListFromDD of oPosicionesJugadorList
+End_Procedure
 End_Object 

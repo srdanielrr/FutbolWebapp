@@ -18,7 +18,7 @@ Object oSelectJugadorPosicion is a cWebView
     Set piMaxWidth to 1024
     Set pbServerOnShow to True
 
-    // DataDictionary
+    // DATADICTIONARY
 
     Object oliga_DD is a cligaDataDictionary
     End_Object
@@ -37,19 +37,18 @@ Object oSelectJugadorPosicion is a cWebView
     Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
         Set DDO_Server to ojugador_DD
         Set DDO_Server to oposicion_DD
+        Set Constrain_File to jugador.File_Number
     End_Object
 
     Set Main_DD to ojugadorposicion_DD
     Set Server to ojugadorposicion_DD
-
-    // DataDictionary independiente
 
     Object oTodasPosiciones_DD is a cposicionDataDictionary
     End_Object
 
     Send AddDDOStructure oTodasPosiciones_DD
 
-    // Lista de todas las posiciones
+    // LISTA DE TODAS LAS POSICIONES
 
     Object oTodasPosicionesList is a cWebList
         Set Server to oTodasPosiciones_DD
@@ -65,7 +64,7 @@ Object oSelectJugadorPosicion is a cWebView
         End_Object
     End_Object
 
-    // Boton para añadir posiciones
+    // BOTON AÑADIR POSICION
 
     Object oAnadirPosicionBtn is a cWebButton
         Set piColumnSpan to 12
@@ -73,7 +72,8 @@ Object oSelectJugadorPosicion is a cWebView
 
         Procedure OnClick
             Integer iJugadorID iPosicionID
-            Boolean bJugador bPosicion
+            Boolean bJugador bPosicion bError bExiste
+            RowID riJugador riPosicion
 
             Get HasRecord of ojugador_DD to bJugador
             Get HasRecord of oTodasPosiciones_DD to bPosicion
@@ -84,16 +84,68 @@ Object oSelectJugadorPosicion is a cWebView
             End
 
             Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugadorID
-
             Get Field_Current_Value of oTodasPosiciones_DD Field posicion.ID to iPosicionID
 
-            Send ShowInfoBox ("Jugador: " + String(iJugadorID) + " Posicion: " + String(iPosicionID))
+            Get CurrentRowId of ojugador_DD to riJugador
+            Get CurrentRowId of oTodasPosiciones_DD to riPosicion
+
+            // Comprobar si la posicion ya existe
+
+            Send Clear of ojugadorposicion_DD
+
+            Move iJugadorID to jugadorposicion.JugadorID
+            Move iPosicionID to jugadorposicion.PosicionID
+
+            Send Find of ojugadorposicion_DD EQ 2
+
+            If (Found) Begin
+                Send ShowInfoBox "El jugador ya tiene esa posicion"
+                Procedure_Return
+            End
+
+            // Recuperar el jugador
+
+            Send FindByRowId of ojugador_DD jugador.File_Number riJugador
+
+            If (not(Found)) Procedure_Return
+
+            // Preparar un registro nuevo
+
+            Send Clear of ojugadorposicion_DD
+
+            Send FindByRowId of oposicion_DD posicion.File_Number riPosicion
+
+            If (not(Found)) Procedure_Return
+
+            Get HasRecord of ojugadorposicion_DD to bExiste
+
+            If (bExiste) Procedure_Return
+
+            // Asignar los campos
+
+            Set Field_Changed_Value of ojugadorposicion_DD Field jugadorposicion.JugadorID to iJugadorID
+
+            Set Field_Changed_Value of ojugadorposicion_DD Field jugadorposicion.PosicionID to iPosicionID
+
+            // Validar y guardar
+
+            Get Request_Validate of ojugadorposicion_DD to bError
+
+            If (not(bError)) Begin
+                Send Request_Save of ojugadorposicion_DD
+
+                If (not(Err)) Begin
+                    Send RefreshListFromDD of oList
+                End
+            End
+
         End_Procedure
     End_Object
 
-    // Lista de posiciones asignadas al jugador
+    // LISTA DE POSICIONES DEL JUGADOR
 
     Object oList is a cWebList
+        Set Server to ojugadorposicion_DD
         Set piColumnSpan to 12
         Set pbServerOnRowClick to False
         Set pbFillHeight to False
@@ -107,7 +159,27 @@ Object oSelectJugadorPosicion is a cWebView
         End_Object
     End_Object
 
-    // Cargar las listas al abrir la vista
+    // BOTON BORRAR POSICION
+
+    Object oBorrarPosicionBtn is a cWebButton
+        Set piColumnSpan to 12
+        Set psCaption to "Borrar posición"
+
+        Procedure OnClick
+            Boolean bExiste
+
+            Get HasRecord of ojugadorposicion_DD to bExiste
+
+            If (bExiste) Begin
+                Send Request_Delete of oList
+            End
+            Else Begin
+                Send ShowInfoBox "Selecciona una posicion para borrar"
+            End
+        End_Procedure
+    End_Object
+
+    // CARGAR LAS LISTAS
 
     Procedure OnShow
         Forward Send OnShow
