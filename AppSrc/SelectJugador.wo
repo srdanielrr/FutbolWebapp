@@ -8,6 +8,8 @@ Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebColumnButton.pkg
 Use cWebColumn.pkg
+Use cWebForm.pkg
+Use cWebButton.pkg
 Use ZoomJugador.wo
 
 Use cligaDataDictionary.dd
@@ -22,20 +24,117 @@ Object oSelectJugador is a cWebView
     Set pbShowCaption to False
     Set piMaxWidth to 1024
 
+    // Los filtros son propios de esta pagina web y no modifican registros.
+    { WebProperty=Server }
+    Property String psFiltroNacionalidad ""
+
+    { WebProperty=Server }
+    Property String psFiltroEquipo ""
+
+    { WebProperty=Server }
+    Property String psFiltroLiga ""
+
     Object oliga_DD is a cligaDataDictionary
-    End_Object 
+        Procedure OnConstrain
+            String sLiga
+            Forward Send OnConstrain
+            WebGet psFiltroLiga of oSelectJugador to sLiga
+
+            If (sLiga <> "") Begin
+                Constrain liga.Nombre contains sLiga
+            End
+        End_Procedure
+    End_Object
 
     Object oequipo_DD is a cequipoDataDictionary
-        Set DDO_Server To oliga_DD
-    End_Object 
+        Set DDO_Server to oliga_DD
+
+        Procedure OnConstrain
+            String sEquipo
+            Forward Send OnConstrain
+            WebGet psFiltroEquipo of oSelectJugador to sEquipo
+
+            If (sEquipo <> "") Begin
+                Constrain equipo.Nombre contains sEquipo
+            End
+        End_Procedure
+    End_Object
 
     Object ojugador_DD is a cjugadorDataDictionary
-        Set DDO_Server To oequipo_DD
-    End_Object 
+        Set DDO_Server to oequipo_DD
+
+        Procedure OnConstrain
+            String sNacionalidad
+            Forward Send OnConstrain
+            WebGet psFiltroNacionalidad of oSelectJugador to sNacionalidad
+
+            If (sNacionalidad <> "") Begin
+                Constrain jugador.Nacionalidad contains sNacionalidad
+            End
+        End_Procedure
+    End_Object
 
     Set Main_DD To ojugador_DD
     Set Server  To ojugador_DD
 
+
+    // Campos independientes (sin Entry_Item) para buscar, no editar.
+    Object oFiltroNacionalidad is a cWebForm
+        Set piColumnSpan to 4
+        Set peLabelPosition to lpTop
+        Set psLabel to "Nacionalidad"
+        WebSetResponsive piColumnSpan rmMobile to 12
+    End_Object
+
+    Object oFiltroEquipo is a cWebForm
+        Set piColumnSpan to 4
+        Set peLabelPosition to lpTop
+        Set psLabel to "Equipo"
+        WebSetResponsive piColumnSpan rmMobile to 12
+    End_Object
+
+    Object oFiltroLiga is a cWebForm
+        Set piColumnSpan to 4
+        Set peLabelPosition to lpTop
+        Set psLabel to "Liga"
+        WebSetResponsive piColumnSpan rmMobile to 12
+    End_Object
+
+    Procedure AplicarFiltros
+        String sNacionalidad sEquipo sLiga
+
+        WebGet psValue of oFiltroNacionalidad to sNacionalidad
+        WebGet psValue of oFiltroEquipo to sEquipo
+        WebGet psValue of oFiltroLiga to sLiga
+
+        WebSet psFiltroNacionalidad to (Trim(sNacionalidad))
+        WebSet psFiltroEquipo to (Trim(sEquipo))
+        WebSet psFiltroLiga to (Trim(sLiga))
+
+        Send RebuildAllConstraints of ojugador_DD
+        Send MoveToFirstRow of oList
+    End_Procedure
+
+    Object oFiltrarBtn is a cWebButton
+        Set piColumnSpan to 6
+        Set psCaption to "Filtrar"
+
+        Procedure OnClick
+            Send AplicarFiltros of oSelectJugador
+        End_Procedure
+    End_Object
+
+    Object oLimpiarFiltrosBtn is a cWebButton
+        Set piColumnSpan to 6
+        Set psCaption to "Limpiar filtros"
+
+        Procedure OnClick
+            WebSet psValue of oFiltroNacionalidad to ""
+            WebSet psValue of oFiltroEquipo to ""
+            WebSet psValue of oFiltroLiga to ""
+            Send AplicarFiltros of oSelectJugador
+        End_Procedure
+    End_Object
 
     Object oList is a cWebList
         Set piColumnSpan to 0
@@ -187,4 +286,4 @@ Error DFERR_PROGRAM "NavigateForward to this from-parent child Select view not y
     End_Procedure
 
 
-End_Object 
+End_Object
