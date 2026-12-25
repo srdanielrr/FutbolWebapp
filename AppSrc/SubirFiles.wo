@@ -1,0 +1,271 @@
+﻿Use cWebView.pkg
+Use cWebGroup.pkg
+Use cWebLabel.pkg
+Use cWebHtmlBox.pkg
+Use cWebFileUploadButton.pkg
+Use cWebDragDropFileHelper.pkg
+Use seq_chnl.pkg
+
+Object oSubirFiles is a cWebView
+    Set psCaption to "Subir archivos PDF"
+    Set peWebViewStyle to wvsDrilldown
+    Set peViewType to vtUndefined
+    Set piColumnCount to 12
+    Set piMaxWidth to 1024
+    Set pbShowCaption to False
+
+    // Valida el nombre antes de que el servidor reciba el archivo.
+    Function NombrePDFValido String sFileName Returns Boolean
+        String sBase
+        Integer iPunto
+
+        If (Length(sFileName) <= 4 or Lowercase(Right(sFileName,4)) <> ".pdf") Begin
+            Function_Return False
+        End
+        If (sFileName <> Trim(sFileName)) Begin
+            Function_Return False
+        End
+
+        // No permitir rutas, comodines ni nombres especiales de Windows.
+        If (sFileName contains "\" or sFileName contains "/" or sFileName contains ":" or sFileName contains "*" or sFileName contains "?") Begin
+            Function_Return False
+        End
+        If (sFileName contains "<" or sFileName contains ">" or sFileName contains "|" or sFileName contains '"') Begin
+            Function_Return False
+        End
+
+        Move (Pos(".",sFileName)) to iPunto
+        If (iPunto <= 1) Begin
+            Function_Return False
+        End
+        Move (Uppercase(Trim(Left(sFileName,iPunto-1)))) to sBase
+
+        If (sBase = "CON" or sBase = "PRN" or sBase = "AUX" or sBase = "NUL") Begin
+            Function_Return False
+        End
+        If (Length(sBase) = 4) Begin
+            If (Left(sBase,3) = "COM" or Left(sBase,3) = "LPT") Begin
+                If (Pos(Right(sBase,1),"123456789") > 0) Begin
+                    Function_Return False
+                End
+            End
+        End
+
+        Function_Return True
+    End_Function
+
+    // Devuelve una ruta provisional. El archivo definitivo solo se guarda
+    // despues de comprobar su contenido en OnFileFinished.
+    Function RutaSubida String sFileName BigInt iBytes String sCarpeta Returns String
+        String sPath sFinal sTemporal
+        Boolean bValido bExiste
+
+        Get NombrePDFValido sFileName to bValido
+        If (not(bValido)) Begin
+            Send ShowInfoBox "Solo se permiten archivos PDF con un nombre valido." "Archivo rechazado"
+            Function_Return ""
+        End
+
+        If (iBytes < 5) Begin
+            Send ShowInfoBox "El archivo esta vacio o no es un PDF." "Archivo rechazado"
+            Function_Return ""
+        End
+
+        If (sCarpeta <> "blanco" and sCarpeta <> "negro") Begin
+            Function_Return ""
+        End
+
+        Get CarpetaPDF of oWebResourceManager sCarpeta to sPath
+        Move (sPath + "\" + sFileName) to sFinal
+        Move (sFinal + ".upload") to sTemporal
+
+        File_Exist sFinal bExiste
+        If (bExiste) Begin
+            Send ShowInfoBox "Ya existe un archivo con ese nombre en la carpeta." "Archivo duplicado"
+            Function_Return ""
+        End
+
+        File_Exist sTemporal bExiste
+        If (bExiste) Begin
+            Send ShowInfoBox "Ya hay una subida pendiente con ese nombre. Prueba otro nombre." "Archivo duplicado"
+            Function_Return ""
+        End
+
+        Function_Return sTemporal
+    End_Function
+
+    // Un PDF debe comenzar por la firma %PDF-.
+    // La lectura es binaria y no depende del MIME enviado por el navegador.
+    Function EsPDF String sPath Returns Boolean
+        Integer iCanal
+        String sCabecera
+
+        Move (Seq_New_Channel()) to iCanal
+        If (iCanal < 0) Begin
+            Function_Return False
+        End
+
+        Move "" to sCabecera
+        Direct_Input Channel iCanal ("Binary:" + sPath)
+        If (not(SeqEOF)) Begin
+            Read_Block Channel iCanal sCabecera 5
+        End
+        Close_Input Channel iCanal
+        Send Seq_Release_Channel iCanal
+
+        Function_Return (sCabecera = "%PDF-")
+    End_Function
+
+    // Comprueba el archivo recibido y lo renombra en su propia carpeta.
+    Procedure FinalizarPDF String sFileName String sLocalPath
+        String sBlanco sNegro sFinal sCarpeta
+        Boolean bValido bExiste bTemporal
+
+        Get NombrePDFValido sFileName to bValido
+        If (not(bValido)) Begin
+            Procedure_Return
+        End
+
+        Get CarpetaPDF of oWebResourceManager "blanco" to sBlanco
+        Get CarpetaPDF of oWebResourceManager "negro" to sNegro
+
+        // Solo se manipulan rutas provisionales de nuestras dos carpetas.
+        If (Lowercase(sLocalPath) = Lowercase(sBlanco + "\" + sFileName + ".upload")) Begin
+            Move "blanco" to sCarpeta
+            Move (sBlanco + "\" + sFileName) to sFinal
+        End
+        Else If (Lowercase(sLocalPath) = Lowercase(sNegro + "\" + sFileName + ".upload")) Begin
+            Move "negro" to sCarpeta
+            Move (sNegro + "\" + sFileName) to sFinal
+        End
+        Else Begin
+            Send ShowInfoBox "Ruta de subida no autorizada." "Error"
+            Procedure_Return
+        End
+
+        File_Exist sLocalPath bExiste
+        If (not(bExiste)) Begin
+            Send ShowInfoBox "No se ha encontrado el archivo recibido." "Error"
+            Procedure_Return
+        End
+
+        Get EsPDF sLocalPath to bValido
+        If (not(bValido)) Begin
+            EraseFile sLocalPath
+            WebSet psCaption of oEstado to "Archivo rechazado: no es un PDF."
+            Send ShowInfoBox "El contenido no corresponde a un PDF." "Archivo rechazado"
+            Procedure_Return
+        End
+
+        // No sobrescribir un PDF existente.
+        File_Exist sFinal bExiste
+        If (bExiste) Begin
+            EraseFile sLocalPath
+            Send ShowInfoBox "Ya existe un PDF con ese nombre." "Archivo duplicado"
+            Procedure_Return
+        End
+
+        // RenameFile recibe solo el nuevo nombre, no una ruta completa.
+        RenameFile sLocalPath to sFileName
+
+        File_Exist sFinal bExiste
+        File_Exist sLocalPath bTemporal
+
+        If (bExiste and not(bTemporal)) Begin
+            WebSet psCaption of oEstado to ("PDF guardado en " + sCarpeta + ": " + sFileName)
+        End
+        Else Begin
+            If (bTemporal) Begin
+                EraseFile sLocalPath
+            End
+            WebSet psCaption of oEstado to "No se ha podido guardar el PDF."
+            Send ShowInfoBox "Comprueba los permisos de escritura de la carpeta Data." "Error"
+        End
+    End_Procedure
+
+    Object oTitulo is a cWebLabel
+        Set piColumnSpan to 12
+        Set psCaption to "Subir archivos PDF"
+    End_Object
+
+    // Requisito: un boton que suba todos los PDF a blanco.
+    Object oSubirBlancoBtn is a cWebFileUploadButton
+        Set piColumnSpan to 12
+        Set psCaption to "Seleccionar PDF para blanco"
+        Set psAccept to ".pdf,application/pdf"
+        Set pbMultiFile to True
+        Set pbServerOnUploadFinished to True
+        Set pbNotifyIndividualFile to True
+
+        Function OnFileUpload String sFileName BigInt iBytes String sMime Returns String
+            String sPath
+            Get RutaSubida of oSubirFiles sFileName iBytes "blanco" to sPath
+            Function_Return sPath
+        End_Function
+
+        Procedure OnFileFinished String sFileName String sLocalPath
+            Forward Send OnFileFinished sFileName sLocalPath
+            Send FinalizarPDF of oSubirFiles sFileName sLocalPath
+        End_Procedure
+    End_Object
+
+    // Dos WebGroups independientes que actuan como zonas de arrastre.
+    Object oGrupoBlanco is a cWebGroup
+        Set piColumnSpan to 6
+        Set piColumnCount to 1
+        Set psCaption to "Blanco"
+        WebSetResponsive piColumnSpan rmMobile to 12
+
+        Object oZonaBlanco is a cWebHtmlBox
+            Set piColumnSpan to 1
+            Set piHeight to 145
+            Set psHtml to '<div style="background:#fff;color:#222;border:2px dashed #9ca3af;border-radius:10px;padding:34px 12px;text-align:center;"><strong>BLANCO</strong><p>Arrastra aqui tus archivos PDF</p></div>'
+        End_Object
+    End_Object
+
+    Object oGrupoNegro is a cWebGroup
+        Set piColumnSpan to 6
+        Set piColumnCount to 1
+        Set psCaption to "Negro"
+        WebSetResponsive piColumnSpan rmMobile to 12
+
+        Object oZonaNegro is a cWebHtmlBox
+            Set piColumnSpan to 1
+            Set piHeight to 145
+            Set psHtml to '<div style="background:#18181b;color:#fff;border:2px dashed #71717a;border-radius:10px;padding:34px 12px;text-align:center;"><strong>NEGRO</strong><p>Arrastra aqui tus archivos PDF</p></div>'
+        End_Object
+    End_Object
+
+    Object oEstado is a cWebLabel
+        Set piColumnSpan to 12
+        Set psCaption to "Selecciona o arrastra un archivo PDF."
+    End_Object
+
+    Object oFileDropHelper is a cWebDragDropFileHelper
+        Send RegisterDropTarget oGrupoBlanco C_WebDropOnControl
+        Send RegisterDropTarget oGrupoNegro C_WebDropOnControl
+        Set pbServerOnUploadFinished to True
+
+        Function OnFileDrop String sFileName BigInt iBytes String sMime Handle hoDropTarget WebDropPosition eDropPosition Returns String
+            String sPath
+
+            If (hoDropTarget = oGrupoBlanco) Begin
+                Get RutaSubida of oSubirFiles sFileName iBytes "blanco" to sPath
+            End
+            Else If (hoDropTarget = oGrupoNegro) Begin
+                Get RutaSubida of oSubirFiles sFileName iBytes "negro" to sPath
+            End
+            Else Begin
+                Move "" to sPath
+            End
+
+            Function_Return sPath
+        End_Function
+
+        Procedure OnFileFinished String sFileName String sLocalPath
+            Forward Send OnFileFinished sFileName sLocalPath
+            Send FinalizarPDF of oSubirFiles sFileName sLocalPath
+        End_Procedure
+    End_Object
+
+End_Object

@@ -1,4 +1,43 @@
-Use cWebResourceManager.pkg
+﻿Use cWebResourceManager.pkg
 
 Object oWebResourceManager is a cWebResourceManager
+
+    // Devuelve una ruta absoluta del directorio Data del workspace.
+    Function CarpetaPDF String sCarpeta Returns String
+        String sPath sPaths
+        Handle hoWorkspace
+
+        Get phoWorkspace of ghoApplication to hoWorkspace
+        Get psDataPath of hoWorkspace to sPaths
+        Get PathAtIndex of hoWorkspace sPaths 1 to sPath
+        Move (Trim(sPath)) to sPath
+
+        If (Right(sPath,1) <> "\") Begin
+            Move (sPath + "\") to sPath
+        End
+
+        Function_Return (sPath + sCarpeta)
+    End_Function
+
+    Procedure End_Construct_Object
+        String sCarpeta
+        Boolean bExiste
+
+        Forward Send End_Construct_Object
+
+        Get CarpetaPDF "blanco" to sCarpeta
+        File_Exist sCarpeta bExiste
+        If (not(bExiste)) Begin
+            Make_Directory sCarpeta
+        End
+        Send RegisterUploadFolder sCarpeta
+
+        Get CarpetaPDF "negro" to sCarpeta
+        File_Exist sCarpeta bExiste
+        If (not(bExiste)) Begin
+            Make_Directory sCarpeta
+        End
+        Send RegisterUploadFolder sCarpeta
+    End_Procedure
+
 End_Object
